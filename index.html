@@ -128,58 +128,6 @@
       background: #000;
     }
 
-    /* Non-blocking overlay wrapper so native controls remain clickable */
-    .overlay-layer {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    /* Centered frosted-glass play button */
-    .center-play {
-      pointer-events: auto;
-      width: 66px;
-      height: 66px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(18, 18, 22, 0.62);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      transition: opacity 0.22s ease, transform 0.18s ease, background 0.18s ease;
-    }
-
-    .center-play:hover {
-      background: rgba(255, 255, 255, 0.2);
-      transform: scale(1.05);
-    }
-
-    .center-play:active {
-      transform: scale(0.95);
-    }
-
-    .center-play svg {
-      width: 26px;
-      height: 26px;
-      margin-left: 3px;
-      fill: currentColor;
-    }
-
-    .center-play.hidden {
-      opacity: 0;
-      transform: scale(0.9);
-      pointer-events: none;
-    }
-
     /* Buffering / loading spinner pill */
     .loading-pill {
       position: absolute;
@@ -347,14 +295,6 @@
       .speed-val {
         min-width: 28px;
       }
-      .center-play {
-        width: 58px;
-        height: 58px;
-      }
-      .center-play svg {
-        width: 22px;
-        height: 22px;
-      }
     }
   </style>
 </head>
@@ -367,14 +307,6 @@
     <video id="player" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata">
       <source src="video.mp4#t=0.001" type="video/mp4">
     </video>
-
-    <div class="overlay-layer">
-      <button id="centerPlay" class="center-play" type="button" aria-label="播放视频">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8 5.14v14l11-7-11-7z"/>
-        </svg>
-      </button>
-    </div>
 
     <div id="loadingPill" class="loading-pill" aria-live="polite">
       <span class="spinner" aria-hidden="true"></span>
@@ -432,7 +364,6 @@
       var stage = document.getElementById("stage");
       var ambient = document.getElementById("ambient");
       var ctx = ambient.getContext && ambient.getContext("2d");
-      var centerPlay = document.getElementById("centerPlay");
       var loadingPill = document.getElementById("loadingPill");
       var errorOverlay = document.getElementById("errorOverlay");
       var speedBtn = document.getElementById("speedBtn");
@@ -501,21 +432,11 @@
         }
       }
 
-      function syncPlayButton() {
-        if (video.paused || video.ended) {
-          centerPlay.classList.remove("hidden");
-        } else {
-          centerPlay.classList.add("hidden");
-        }
-      }
-
       function togglePlay() {
         if (video.paused || video.ended) {
           var p = video.play();
           if (p && typeof p.catch === "function") {
-            p.catch(function () {
-              syncPlayButton();
-            });
+            p.catch(function () {});
           }
         } else {
           video.pause();
@@ -552,13 +473,7 @@
         }
       }
 
-      centerPlay.addEventListener("click", function (e) {
-        e.stopPropagation();
-        togglePlay();
-      });
-
       video.addEventListener("play", function () {
-        syncPlayButton();
         drawAmbient();
         startAmbientLoop();
       });
@@ -566,20 +481,12 @@
       video.addEventListener("playing", function () {
         clearTimeout(loadTimer);
         setLoading(false);
-        syncPlayButton();
         drawAmbient();
         startAmbientLoop();
       });
 
-      video.addEventListener("pause", function () {
-        syncPlayButton();
-        stopAmbientLoop();
-      });
-
-      video.addEventListener("ended", function () {
-        syncPlayButton();
-        stopAmbientLoop();
-      });
+      video.addEventListener("pause", stopAmbientLoop);
+      video.addEventListener("ended", stopAmbientLoop);
 
       video.addEventListener("seeked", drawAmbient);
 
@@ -610,7 +517,6 @@
         clearTimeout(loadTimer);
         setLoading(false);
         stopAmbientLoop();
-        centerPlay.classList.add("hidden");
         errorOverlay.classList.add("show");
       });
 
@@ -667,7 +573,6 @@
         }
       });
 
-      syncPlayButton();
     })();
   </script>
 </body>
