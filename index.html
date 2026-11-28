@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>视频播放</title>
+  <title>云雨泡影 · 白日梦想家</title>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -11,87 +11,157 @@
     }
 
     :root {
-      --bg: #09090b;
-      --surface: rgba(24, 24, 27, 0.72);
-      --border: rgba(255, 255, 255, 0.14);
-      --border-hover: rgba(255, 255, 255, 0.26);
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
-      --accent: #ffffff;
-      --accent-bg: rgba(255, 255, 255, 0.18);
+      --bg-top: #f5f9fd;
+      --bg-mid: #e6f1fa;
+      --bg-bot: #f4eff8;
+      --ink: #1c2d3f;
+      --ink-soft: #52697f;
+      --sky: #6aa9dc;
+      --sky-deep: #4a8cc7;
+      --pearl: rgba(255, 255, 255, 0.74);
+      --pearl-strong: rgba(255, 255, 255, 0.92);
+      --rim: rgba(255, 255, 255, 0.9);
+      --rim-soft: rgba(114, 160, 204, 0.24);
+      --blush: #f0cde0;
+      --butter: #f7ebc2;
+      --silver: #9eb8cf;
     }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
-      width: 100%;
       min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-      overflow: hidden;
-      user-select: none;
+      background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
     }
 
     body {
+      margin: 0;
+      min-height: 100dvh;
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
       padding:
-        max(14px, env(safe-area-inset-top))
-        max(14px, env(safe-area-inset-right))
-        max(18px, env(safe-area-inset-bottom))
-        max(14px, env(safe-area-inset-left));
+        max(22px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
     }
 
-    /* Real-time ambient light canvas */
-    #ambient {
-      position: fixed;
-      inset: -10%;
-      width: 120%;
-      height: 120%;
-      object-fit: cover;
-      filter: blur(68px) saturate(1.85) brightness(0.62);
-      -webkit-filter: blur(68px) saturate(1.85) brightness(0.62);
-      opacity: 0;
-      transition: opacity 0.8s ease;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Subtle dark vignette over ambient canvas */
-    .vignette {
+    /* Soft sky clouds & organza mist backdrop */
+    .sky-backdrop {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at 50% 45%, rgba(9, 9, 11, 0.12) 0%, rgba(9, 9, 11, 0.62) 100%);
       pointer-events: none;
+      overflow: hidden;
       z-index: 0;
+      background:
+        radial-gradient(ellipse 75% 50% at 18% 15%, rgba(255, 255, 255, 0.95) 0%, transparent 65%),
+        radial-gradient(ellipse 70% 55% at 85% 22%, rgba(240, 205, 224, 0.42) 0%, transparent 64%),
+        radial-gradient(ellipse 80% 55% at 50% 92%, rgba(247, 235, 194, 0.36) 0%, transparent 66%),
+        radial-gradient(ellipse 65% 45% at 75% 75%, rgba(106, 169, 220, 0.22) 0%, transparent 60%);
+    }
+
+    /* Iridescent drifting bubbles */
+    .bubbles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -140px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.12) 28%, rgba(106, 169, 220, 0.14) 68%, rgba(240, 205, 224, 0.36) 92%, rgba(255, 255, 255, 0.65) 100%);
+      box-shadow:
+        inset 0 0 18px rgba(255, 255, 255, 0.72),
+        inset -6px -8px 16px rgba(106, 169, 220, 0.22),
+        0 8px 24px rgba(106, 169, 220, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      animation: floatUp linear infinite;
+      will-change: transform, opacity;
+    }
+
+    .b1 { width: 84px; height: 84px; left: 7%; animation-duration: 21s; animation-delay: -3s; opacity: 0.55; }
+    .b2 { width: 46px; height: 46px; left: 22%; animation-duration: 16s; animation-delay: -11s; opacity: 0.48; }
+    .b3 { width: 112px; height: 112px; left: 76%; animation-duration: 26s; animation-delay: -8s; opacity: 0.45; }
+    .b4 { width: 58px; height: 58px; left: 88%; animation-duration: 19s; animation-delay: -15s; opacity: 0.5; }
+    .b5 { width: 34px; height: 34px; left: 52%; animation-duration: 15s; animation-delay: -6s; opacity: 0.42; }
+    .b6 { width: 68px; height: 68px; left: 38%; animation-duration: 23s; animation-delay: -18s; opacity: 0.38; }
+
+    @keyframes floatUp {
+      0% {
+        transform: translate3d(0, 0, 0) scale(0.94);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.55;
+      }
+      50% {
+        transform: translate3d(14px, -55vh, 0) scale(1.03);
+      }
+      88% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translate3d(-10px, -118vh, 0) scale(0.98);
+        opacity: 0;
+      }
+    }
+
+    /* Silver umbrella twinkling stars */
+    .star {
+      position: fixed;
+      pointer-events: none;
+      color: var(--silver);
+      z-index: 0;
+      animation: twinkle 4.2s ease-in-out infinite;
+    }
+    .star svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+    .s1 { width: 16px; height: 16px; top: 11%; left: 14%; animation-delay: 0s; opacity: 0.65; }
+    .s2 { width: 12px; height: 12px; top: 18%; right: 13%; animation-delay: -1.4s; opacity: 0.55; }
+    .s3 { width: 14px; height: 14px; bottom: 16%; left: 11%; animation-delay: -2.6s; opacity: 0.5; }
+    .s4 { width: 18px; height: 18px; bottom: 20%; right: 12%; animation-delay: -0.8s; opacity: 0.6; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.28; transform: scale(0.88) rotate(0deg); }
+      50% { opacity: 0.85; transform: scale(1.1) rotate(12deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bubble, .star { animation: none !important; }
+      .bubble { display: none; }
     }
 
     /* Top feedback toast */
     .toast {
       position: fixed;
-      top: max(18px, env(safe-area-inset-top));
+      top: max(16px, env(safe-area-inset-top));
       left: 50%;
       transform: translate(-50%, -8px);
-      padding: 7px 14px;
+      padding: 7px 15px;
       border-radius: 999px;
-      background: rgba(24, 24, 27, 0.88);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--rim-soft);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      color: var(--text);
+      box-shadow: 0 8px 24px rgba(74, 120, 165, 0.16);
+      color: var(--ink);
       font-size: 13px;
       font-weight: 500;
-      letter-spacing: 0.01em;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 30;
+      z-index: 40;
       white-space: nowrap;
     }
 
@@ -100,35 +170,110 @@
       transform: translate(-50%, 0);
     }
 
-    /* Video stage */
+    /* Main exhibition shell */
+    .exhibition {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Editorial Exhibition Header */
+    .header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 2px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .title {
+      margin: 0;
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+      font-size: clamp(26px, 6.2vw, 36px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1.2;
+      color: var(--ink);
+      text-shadow: 0 2px 14px rgba(255, 255, 255, 0.85);
+    }
+
+    .subtitle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      letter-spacing: 0.26em;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .subtitle::before,
+    .subtitle::after {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(82, 105, 127, 0.45), transparent);
+    }
+
+    /* Centerpiece Video Stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    #ambient {
+      position: absolute;
+      inset: -14px;
+      width: calc(100% + 28px);
+      height: calc(100% + 28px);
+      border-radius: 28px;
+      object-fit: cover;
+      filter: blur(36px) saturate(1.45) brightness(1.06);
+      -webkit-filter: blur(36px) saturate(1.45) brightness(1.06);
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .stage {
       position: relative;
       z-index: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      max-width: 100%;
-      max-height: calc(100dvh - 110px);
-      border-radius: 16px;
+      width: 100%;
+      border-radius: 18px;
       overflow: hidden;
-      background: #000;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0f1722;
+      border: 1.5px solid var(--rim);
       box-shadow:
-        0 26px 64px rgba(0, 0, 0, 0.72),
-        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        0 22px 54px rgba(74, 120, 165, 0.18),
+        0 6px 18px rgba(28, 45, 63, 0.08);
     }
 
     video {
       display: block;
-      max-width: 100%;
-      max-height: calc(100dvh - 112px);
-      width: auto;
+      width: 100%;
+      max-height: 54dvh;
       height: auto;
       outline: none;
-      background: #000;
+      background: #0f1722;
     }
 
-    /* Buffering / loading spinner pill */
+    /* Loading spinner pill */
     .loading-pill {
       position: absolute;
       top: 50%;
@@ -139,11 +284,12 @@
       gap: 9px;
       padding: 9px 16px;
       border-radius: 999px;
-      background: rgba(18, 18, 22, 0.82);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--rim);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      color: var(--text);
+      box-shadow: 0 8px 24px rgba(28, 45, 63, 0.14);
+      color: var(--ink);
       font-size: 13px;
       font-weight: 500;
       opacity: 0;
@@ -160,8 +306,8 @@
     .spinner {
       width: 15px;
       height: 15px;
-      border: 2px solid rgba(255, 255, 255, 0.22);
-      border-top-color: #fff;
+      border: 2px solid rgba(74, 140, 199, 0.25);
+      border-top-color: var(--sky-deep);
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
@@ -180,7 +326,7 @@
       justify-content: center;
       gap: 12px;
       padding: 24px;
-      background: rgba(9, 9, 11, 0.9);
+      background: rgba(245, 249, 253, 0.94);
       text-align: center;
       z-index: 8;
     }
@@ -193,7 +339,7 @@
       margin: 0;
       font-size: 14px;
       line-height: 1.5;
-      color: var(--muted);
+      color: var(--ink-soft);
       max-width: 280px;
     }
 
@@ -201,30 +347,99 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 9px 16px;
+      padding: 9px 18px;
       border-radius: 999px;
-      background: #fff;
-      color: #09090b;
+      background: var(--ink);
+      color: #fff;
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
     }
 
-    /* Floating frosted-glass utility bar */
+    /* Interactive Craft Chapter Bar */
+    .chapters-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chapters-label {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .chapters {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chapter-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--rim);
+      background: var(--pearl);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 4px 14px rgba(74, 120, 165, 0.08);
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    }
+
+    .chapter-btn:hover {
+      background: var(--pearl-strong);
+      color: var(--ink);
+      border-color: rgba(106, 169, 220, 0.45);
+    }
+
+    .chapter-btn:active {
+      transform: scale(0.96);
+    }
+
+    .chapter-btn.active {
+      background: linear-gradient(135deg, #ffffff 0%, #ebf4fc 100%);
+      color: var(--ink);
+      border-color: rgba(74, 140, 199, 0.55);
+      box-shadow: 0 6px 18px rgba(74, 140, 199, 0.18);
+    }
+
+    .chapter-time {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--sky-deep);
+      font-weight: 600;
+    }
+
+    /* Pearlescent Frosted Control Dock */
     .toolbar {
-      position: relative;
-      z-index: 1;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 5px;
       max-width: 100%;
       border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--pearl);
+      border: 1px solid var(--rim);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(74, 120, 165, 0.14);
     }
 
     .pill-btn {
@@ -235,11 +450,11 @@
       justify-content: center;
       gap: 5px;
       height: 34px;
-      padding: 0 12px;
+      padding: 0 13px;
       border: 1px solid transparent;
       border-radius: 999px;
       background: transparent;
-      color: var(--muted);
+      color: var(--ink-soft);
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
@@ -251,8 +466,8 @@
     }
 
     .pill-btn:hover {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.08);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.65);
     }
 
     .pill-btn:active {
@@ -260,9 +475,10 @@
     }
 
     .pill-btn.active {
-      color: var(--accent);
-      background: var(--accent-bg);
-      border-color: var(--border-hover);
+      color: var(--sky-deep);
+      background: var(--pearl-strong);
+      border-color: rgba(74, 140, 199, 0.35);
+      box-shadow: 0 2px 8px rgba(74, 140, 199, 0.12);
     }
 
     .pill-btn svg {
@@ -277,14 +493,35 @@
       text-align: center;
     }
 
-    @media (max-width: 420px) {
+    /* Colophon footer */
+    .colophon {
+      margin-top: 2px;
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      opacity: 0.85;
+      text-align: center;
+    }
+
+    @media (max-width: 520px) {
+      .chapters {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding: 2px 4px 4px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .chapters::-webkit-scrollbar {
+        display: none;
+      }
       .toolbar {
         gap: 3px;
         padding: 4px;
       }
       .pill-btn {
         height: 32px;
-        padding: 0 9px;
+        padding: 0 10px;
         font-size: 12px;
         gap: 4px;
       }
@@ -299,64 +536,112 @@
   </style>
 </head>
 <body>
-  <canvas id="ambient" width="32" height="18" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
+  <div class="sky-backdrop" aria-hidden="true"></div>
+
+  <div class="bubbles" aria-hidden="true">
+    <span class="bubble b1"></span>
+    <span class="bubble b2"></span>
+    <span class="bubble b3"></span>
+    <span class="bubble b4"></span>
+    <span class="bubble b5"></span>
+    <span class="bubble b6"></span>
+  </div>
+
+  <span class="star s1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg></span>
+  <span class="star s2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg></span>
+  <span class="star s3" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg></span>
+  <span class="star s4" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg></span>
+
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <main class="stage" id="stage">
-    <video id="player" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata">
-      <source src="video.mp4#t=0.001" type="video/mp4">
-    </video>
+  <div class="exhibition">
+    <header class="header">
+      <div class="eyebrow">✦ 手作影像 · 01:44 ✦</div>
+      <h1 class="title">云雨泡影</h1>
+      <div class="subtitle">白日梦想家</div>
+    </header>
 
-    <div id="loadingPill" class="loading-pill" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <span>正在加载视频...</span>
+    <div class="stage-wrap">
+      <canvas id="ambient" width="32" height="18" aria-hidden="true"></canvas>
+      <main class="stage" id="stage">
+        <video id="player" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata">
+          <source src="video.mp4#t=0.001" type="video/mp4">
+        </video>
+
+        <div id="loadingPill" class="loading-pill" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>正在加载视频...</span>
+        </div>
+
+        <div id="errorOverlay" class="error-overlay" role="alert">
+          <p>当前浏览器无法直接播放该视频，可尝试下载后使用系统播放器打开。</p>
+          <a class="error-download" href="video.mp4" download="云雨泡影-白日梦想家.mp4">下载原视频</a>
+        </div>
+      </main>
     </div>
 
-    <div id="errorOverlay" class="error-overlay" role="alert">
-      <p>当前浏览器无法直接播放该视频，可尝试下载后使用系统播放器打开。</p>
-      <a class="error-download" href="video.mp4" download="video.mp4">下载原视频</a>
-    </div>
-  </main>
+    <section class="chapters-wrap" aria-label="创作手记章节">
+      <div class="chapters-label">创作手记</div>
+      <div class="chapters" id="chapters">
+        <button class="chapter-btn active" type="button" data-time="0" data-label="手绘草图">
+          <span class="chapter-time">00:00</span><span>手绘草图</span>
+        </button>
+        <button class="chapter-btn" type="button" data-time="16" data-label="虹彩泡影">
+          <span class="chapter-time">00:16</span><span>虹彩泡影</span>
+        </button>
+        <button class="chapter-btn" type="button" data-time="32" data-label="云雨成衣">
+          <span class="chapter-time">00:32</span><span>云雨成衣</span>
+        </button>
+        <button class="chapter-btn" type="button" data-time="76" data-label="星雨道具">
+          <span class="chapter-time">01:16</span><span>星雨道具</span>
+        </button>
+        <button class="chapter-btn" type="button" data-time="94" data-label="林间成片">
+          <span class="chapter-time">01:34</span><span>林间成片</span>
+        </button>
+      </div>
+    </section>
 
-  <nav class="toolbar" aria-label="播放控制">
-    <button id="speedBtn" class="pill-btn" type="button" title="切换播放倍速">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 14l4-4"/>
-        <path d="M3.34 19a10 10 0 1 1 17.32 0"/>
-      </svg>
-      <span id="speedLabel" class="speed-val">1.0x</span>
-    </button>
+    <nav class="toolbar" aria-label="播放控制">
+      <button id="speedBtn" class="pill-btn" type="button" title="切换播放倍速">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 14l4-4"/>
+          <path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+        </svg>
+        <span id="speedLabel" class="speed-val">1.0x</span>
+      </button>
 
-    <button id="loopBtn" class="pill-btn" type="button" aria-pressed="false" title="切换循环播放">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M17 2l4 4-4 4"/>
-        <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
-        <path d="M7 22l-4-4 4-4"/>
-        <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
-      </svg>
-      <span>循环</span>
-    </button>
+      <button id="loopBtn" class="pill-btn" type="button" aria-pressed="false" title="切换循环播放">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 2l4 4-4 4"/>
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+          <path d="M7 22l-4-4 4-4"/>
+          <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+        </svg>
+        <span>循环</span>
+      </button>
 
-    <button id="fullscreenBtn" class="pill-btn" type="button" title="全屏播放">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="15 3 21 3 21 9"/>
-        <polyline points="9 21 3 21 3 15"/>
-        <line x1="21" y1="3" x2="14" y2="10"/>
-        <line x1="3" y1="21" x2="10" y2="14"/>
-      </svg>
-      <span>全屏</span>
-    </button>
+      <button id="fullscreenBtn" class="pill-btn" type="button" title="全屏播放">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9"/>
+          <polyline points="9 21 3 21 3 15"/>
+          <line x1="21" y1="3" x2="14" y2="10"/>
+          <line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+        <span>全屏</span>
+      </button>
 
-    <a class="pill-btn" href="video.mp4" download="video.mp4" title="下载原视频">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      <span>下载</span>
-    </a>
-  </nav>
+      <a class="pill-btn" href="video.mp4" download="云雨泡影-白日梦想家.mp4" title="下载原视频">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>下载</span>
+      </a>
+    </nav>
+
+    <footer class="colophon">欧根纱 · 气泡树脂 · 星辰雨伞 · 手工手作</footer>
+  </div>
 
   <script>
     (function () {
@@ -370,6 +655,7 @@
       var speedLabel = document.getElementById("speedLabel");
       var loopBtn = document.getElementById("loopBtn");
       var fullscreenBtn = document.getElementById("fullscreenBtn");
+      var chapterBtns = Array.prototype.slice.call(document.querySelectorAll(".chapter-btn"));
       var toast = document.getElementById("toast");
 
       var rates = [1.0, 1.25, 1.5, 2.0, 0.75];
@@ -379,11 +665,17 @@
       var ambientRaf = null;
       var lastAmbientTime = 0;
 
+      function formatTime(sec) {
+        var m = Math.floor(sec / 60);
+        var s = Math.floor(sec % 60);
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
       function drawAmbient() {
         if (!ctx || video.readyState < 2) return;
         try {
           ctx.drawImage(video, 0, 0, ambient.width, ambient.height);
-          ambient.style.opacity = "0.95";
+          ambient.style.opacity = "0.78";
         } catch (err) {
           // Ignore drawImage errors on restricted frames
         }
@@ -421,7 +713,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           toast.classList.remove("show");
-        }, 1400);
+        }, 1500);
       }
 
       function setLoading(isLoading) {
@@ -473,6 +765,37 @@
         }
       }
 
+      function updateActiveChapter(currentSec) {
+        var activeBtn = chapterBtns[0];
+        for (var i = 0; i < chapterBtns.length; i++) {
+          var t = parseFloat(chapterBtns[i].getAttribute("data-time"));
+          if (currentSec >= t - 0.3) {
+            activeBtn = chapterBtns[i];
+          }
+        }
+        chapterBtns.forEach(function (btn) {
+          btn.classList.toggle("active", btn === activeBtn);
+        });
+      }
+
+      chapterBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = parseFloat(btn.getAttribute("data-time")) || 0;
+          var label = btn.getAttribute("data-label") || "";
+          video.currentTime = target;
+          updateActiveChapter(target);
+          var p = video.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(function () {});
+          }
+          showToast("跳转至 " + formatTime(target) + " · " + label);
+        });
+      });
+
+      video.addEventListener("timeupdate", function () {
+        updateActiveChapter(video.currentTime || 0);
+      });
+
       video.addEventListener("play", function () {
         drawAmbient();
         startAmbientLoop();
@@ -487,7 +810,6 @@
 
       video.addEventListener("pause", stopAmbientLoop);
       video.addEventListener("ended", stopAmbientLoop);
-
       video.addEventListener("seeked", drawAmbient);
 
       video.addEventListener("loadstart", function () {
@@ -572,7 +894,6 @@
           enterFullscreen();
         }
       });
-
     })();
   </script>
 </body>
