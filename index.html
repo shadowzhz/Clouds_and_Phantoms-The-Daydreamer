@@ -5,34 +5,545 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>视频播放</title>
   <style>
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg: #09090b;
+      --surface: rgba(24, 24, 27, 0.76);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-hover: rgba(255, 255, 255, 0.22);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-bg: rgba(255, 255, 255, 0.16);
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
-      background: #000;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
       overflow: hidden;
+      user-select: none;
     }
+
     body {
-      width: 100vw;
-      height: 100dvh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 100dvh;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(18px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    /* Subtle ambient radial glow behind stage */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 38%, transparent 68%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top feedback toast */
+    .toast {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -8px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Video stage */
+    .stage {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    video {
       max-width: 100%;
-      max-height: 100%;
+      max-height: calc(100dvh - 110px);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    }
+
+    video {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100dvh - 112px);
       width: auto;
       height: auto;
       outline: none;
+      background: #000;
+    }
+
+    /* Non-blocking overlay wrapper so native controls remain clickable */
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Centered frosted-glass play button */
+    .center-play {
+      pointer-events: auto;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(18, 18, 22, 0.62);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.22s ease, transform 0.18s ease, background 0.18s ease;
+    }
+
+    .center-play:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.05);
+    }
+
+    .center-play:active {
+      transform: scale(0.95);
+    }
+
+    .center-play svg {
+      width: 26px;
+      height: 26px;
+      margin-left: 3px;
+      fill: currentColor;
+    }
+
+    .center-play.hidden {
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+    }
+
+    /* Buffering / loading spinner pill */
+    .loading-pill {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(18, 18, 22, 0.82);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 6;
+      white-space: nowrap;
+    }
+
+    .loading-pill.show {
+      opacity: 1;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Friendly error fallback */
+    .error-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      background: rgba(9, 9, 11, 0.9);
+      text-align: center;
+      z-index: 8;
+    }
+
+    .error-overlay.show {
+      display: flex;
+    }
+
+    .error-overlay p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 280px;
+    }
+
+    .error-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: #fff;
+      color: #09090b;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* Floating frosted-glass utility bar */
+    .toolbar {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .pill-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .pill-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.active {
+      color: var(--accent);
+      background: var(--accent-bg);
+      border-color: var(--border-hover);
+    }
+
+    .pill-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .speed-val {
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    @media (max-width: 420px) {
+      .pill-btn {
+        padding: 0 11px;
+        font-size: 12.5px;
+      }
+      .center-play {
+        width: 58px;
+        height: 58px;
+      }
+      .center-play svg {
+        width: 22px;
+        height: 22px;
+      }
     }
   </style>
 </head>
 <body>
-  <video controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata">
-    <source src="video.mp4#t=0.001" type="video/mp4">
-  </video>
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <main class="stage" id="stage">
+    <video id="player" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata">
+      <source src="video.mp4#t=0.001" type="video/mp4">
+    </video>
+
+    <div class="overlay-layer">
+      <button id="centerPlay" class="center-play" type="button" aria-label="播放视频">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5.14v14l11-7-11-7z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="loadingPill" class="loading-pill" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>正在加载视频...</span>
+    </div>
+
+    <div id="errorOverlay" class="error-overlay" role="alert">
+      <p>当前浏览器无法直接播放该视频，可尝试下载后使用系统播放器打开。</p>
+      <a class="error-download" href="video.mp4" download="video.mp4">下载原视频</a>
+    </div>
+  </main>
+
+  <nav class="toolbar" aria-label="播放控制">
+    <button id="speedBtn" class="pill-btn" type="button" title="切换播放倍速">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 14l4-4"/>
+        <path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+      </svg>
+      <span id="speedLabel" class="speed-val">1.0x</span>
+    </button>
+
+    <button id="loopBtn" class="pill-btn" type="button" aria-pressed="false" title="切换循环播放">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 2l4 4-4 4"/>
+        <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+        <path d="M7 22l-4-4 4-4"/>
+        <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+      </svg>
+      <span>循环</span>
+    </button>
+
+    <a class="pill-btn" href="video.mp4" download="video.mp4" title="下载原视频">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span>下载</span>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      var video = document.getElementById("player");
+      var stage = document.getElementById("stage");
+      var centerPlay = document.getElementById("centerPlay");
+      var loadingPill = document.getElementById("loadingPill");
+      var errorOverlay = document.getElementById("errorOverlay");
+      var speedBtn = document.getElementById("speedBtn");
+      var speedLabel = document.getElementById("speedLabel");
+      var loopBtn = document.getElementById("loopBtn");
+      var toast = document.getElementById("toast");
+
+      var rates = [1.0, 1.25, 1.5, 2.0, 0.75];
+      var rateIndex = 0;
+      var toastTimer = null;
+      var loadTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("show");
+        }, 1400);
+      }
+
+      function setLoading(isLoading) {
+        if (isLoading) {
+          loadingPill.classList.add("show");
+        } else {
+          loadingPill.classList.remove("show");
+        }
+      }
+
+      function syncPlayButton() {
+        if (video.paused || video.ended) {
+          centerPlay.classList.remove("hidden");
+        } else {
+          centerPlay.classList.add("hidden");
+        }
+      }
+
+      function togglePlay() {
+        if (video.paused || video.ended) {
+          var p = video.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(function () {
+              syncPlayButton();
+            });
+          }
+        } else {
+          video.pause();
+        }
+      }
+
+      centerPlay.addEventListener("click", function (e) {
+        e.stopPropagation();
+        togglePlay();
+      });
+
+      video.addEventListener("play", function () {
+        syncPlayButton();
+      });
+
+      video.addEventListener("playing", function () {
+        clearTimeout(loadTimer);
+        setLoading(false);
+        syncPlayButton();
+      });
+
+      video.addEventListener("pause", syncPlayButton);
+      video.addEventListener("ended", syncPlayButton);
+
+      video.addEventListener("loadstart", function () {
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(function () {
+          if (video.readyState < 2 && !errorOverlay.classList.contains("show")) {
+            setLoading(true);
+          }
+        }, 250);
+      });
+
+      video.addEventListener("waiting", function () {
+        setLoading(true);
+      });
+
+      ["loadedmetadata", "loadeddata", "canplay", "canplaythrough"].forEach(function (evt) {
+        video.addEventListener(evt, function () {
+          clearTimeout(loadTimer);
+          setLoading(false);
+        });
+      });
+
+      video.addEventListener("error", function () {
+        clearTimeout(loadTimer);
+        setLoading(false);
+        centerPlay.classList.add("hidden");
+        errorOverlay.classList.add("show");
+      });
+
+      // Playback speed cycling
+      speedBtn.addEventListener("click", function () {
+        rateIndex = (rateIndex + 1) % rates.length;
+        var rate = rates[rateIndex];
+        video.playbackRate = rate;
+        var text = rate.toFixed(rate % 1 === 0 ? 1 : 2).replace(/0$/, "") + "x";
+        if (rate === 1 || rate === 2) {
+          text = rate.toFixed(1) + "x";
+        }
+        speedLabel.textContent = text;
+        speedBtn.classList.toggle("active", rate !== 1.0);
+        showToast("倍速 " + text);
+      });
+
+      // Loop toggle
+      loopBtn.addEventListener("click", function () {
+        video.loop = !video.loop;
+        loopBtn.classList.toggle("active", video.loop);
+        loopBtn.setAttribute("aria-pressed", String(video.loop));
+        showToast(video.loop ? "已开启循环播放" : "已关闭循环播放");
+      });
+
+      // Desktop keyboard shortcuts
+      document.addEventListener("keydown", function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var tag = document.activeElement && document.activeElement.tagName;
+        var key = e.key.toLowerCase();
+
+        if (key === " " || key === "k") {
+          if (key === " " && (tag === "BUTTON" || tag === "A")) return;
+          e.preventDefault();
+          togglePlay();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          video.currentTime = Math.max(0, video.currentTime - 5);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          if (isFinite(video.duration)) {
+            video.currentTime = Math.min(video.duration, video.currentTime + 5);
+          } else {
+            video.currentTime += 5;
+          }
+        } else if (key === "m") {
+          video.muted = !video.muted;
+          showToast(video.muted ? "已静音" : "已取消静音");
+        } else if (key === "f") {
+          if (document.fullscreenElement) {
+            document.exitFullscreen();
+          } else if (stage.requestFullscreen) {
+            stage.requestFullscreen();
+          } else if (video.webkitEnterFullscreen) {
+            video.webkitEnterFullscreen();
+          }
+        }
+      });
+
+      syncPlayButton();
+    })();
+  </script>
 </body>
 </html>
