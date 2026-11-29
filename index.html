@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>云雨泡影 · 白日梦想家</title>
+  <link rel="preload" as="image" href="poster.jpg">
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -83,9 +84,8 @@
       background:
         radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.12) 28%, rgba(106, 169, 220, 0.14) 68%, rgba(240, 205, 224, 0.36) 92%, rgba(255, 255, 255, 0.65) 100%);
       box-shadow:
-        inset 0 0 18px rgba(255, 255, 255, 0.72),
-        inset -6px -8px 16px rgba(106, 169, 220, 0.22),
-        0 8px 24px rgba(106, 169, 220, 0.12);
+        inset 0 0 16px rgba(255, 255, 255, 0.72),
+        0 6px 18px rgba(106, 169, 220, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.78);
       animation: floatUp linear infinite;
       will-change: transform, opacity;
@@ -95,8 +95,6 @@
     .b2 { width: 46px; height: 46px; left: 22%; animation-duration: 16s; animation-delay: -11s; opacity: 0.48; }
     .b3 { width: 112px; height: 112px; left: 76%; animation-duration: 26s; animation-delay: -8s; opacity: 0.45; }
     .b4 { width: 58px; height: 58px; left: 88%; animation-duration: 19s; animation-delay: -15s; opacity: 0.5; }
-    .b5 { width: 34px; height: 34px; left: 52%; animation-duration: 15s; animation-delay: -6s; opacity: 0.42; }
-    .b6 { width: 68px; height: 68px; left: 38%; animation-duration: 23s; animation-delay: -18s; opacity: 0.38; }
 
     @keyframes floatUp {
       0% {
@@ -243,8 +241,8 @@
       height: calc(100% + 28px);
       border-radius: 28px;
       object-fit: cover;
-      filter: blur(36px) saturate(1.45) brightness(1.06);
-      -webkit-filter: blur(36px) saturate(1.45) brightness(1.06);
+      filter: blur(28px) saturate(1.45) brightness(1.06);
+      -webkit-filter: blur(28px) saturate(1.45) brightness(1.06);
       opacity: 0;
       transition: opacity 0.8s ease;
       pointer-events: none;
@@ -390,9 +388,7 @@
       padding: 7px 12px;
       border-radius: 999px;
       border: 1px solid var(--rim);
-      background: var(--pearl);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.84);
       box-shadow: 0 4px 14px rgba(74, 120, 165, 0.08);
       color: var(--ink-soft);
       font-family: inherit;
@@ -543,8 +539,6 @@
     <span class="bubble b2"></span>
     <span class="bubble b3"></span>
     <span class="bubble b4"></span>
-    <span class="bubble b5"></span>
-    <span class="bubble b6"></span>
   </div>
 
   <span class="star s1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg></span>
@@ -564,7 +558,7 @@
     <div class="stage-wrap">
       <canvas id="ambient" width="32" height="18" aria-hidden="true"></canvas>
       <main class="stage" id="stage">
-        <video id="player" src="video.mp4" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="auto"></video>
+        <video id="player" src="video.mp4" poster="poster.jpg" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="auto"></video>
 
         <div id="loadingPill" class="loading-pill" aria-live="polite">
           <span class="spinner" aria-hidden="true"></span>
@@ -684,7 +678,7 @@
           ambientRaf = null;
           return;
         }
-        if (now - lastAmbientTime >= 100) {
+        if (now - lastAmbientTime >= 250) {
           lastAmbientTime = now;
           drawAmbient();
         }
