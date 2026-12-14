@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>视频</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      object-fit: contain;
+      background: #000;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <video src="video-h264.mp4?v=1" poster="poster.jpg?v=1" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="auto"></video>
+</body>
+</html>
